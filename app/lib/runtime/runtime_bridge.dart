@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
+import '../compat/unsupported_capabilities.dart';
 import 'background_protection.dart';
 
 /// Lifecycle of the on-device Linux runtime and the local DSH server.
@@ -606,6 +607,16 @@ class RuntimeBridge {
   }
 
   Future<RuntimeStatus> status() async {
+    // Web 没有本机引擎，也没有 `dsh/runtime` handler；显式桩返回 unknown 并
+    // 登记不可用，而不是依赖 MissingPluginException 兜底，更不假装引擎在跑。
+    if (kIsWeb) {
+      UnsupportedRegistry.markUnavailable(
+        'local-runtime',
+        '本机引擎运行环境',
+        '该功能在网页版不可用，可连接电脑上的 DSH 替代。',
+      );
+      return const RuntimeStatus.unknown();
+    }
     final map = await _methods.invokeMapMethod<Object?, Object?>('getStatus');
     return map == null ? const RuntimeStatus.unknown() : RuntimeStatus.fromMap(map);
   }
