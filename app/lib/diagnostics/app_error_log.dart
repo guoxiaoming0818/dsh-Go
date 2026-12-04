@@ -147,16 +147,10 @@ class AppErrorCapture {
     _previousPlatform = PlatformDispatcher.instance.onError;
     _flutter = (details) {
       log.record(AppErrorSource.flutter, details.exception, details.stack ?? StackTrace.empty);
-      // TEMP debug: surface swallowed framework errors to the web console.
-      // ignore: avoid_print
-      print('[FlutterError] ${details.exception}\n${details.stack}');
       _previousFlutter?.call(details);
     };
     _platform = (error, stack) {
       log.record(AppErrorSource.platform, error, stack);
-      // TEMP debug.
-      // ignore: avoid_print
-      print('[PlatformError] $error\n$stack');
       return _previousPlatform?.call(error, stack) ?? false;
     };
     FlutterError.onError = _flutter;

@@ -3,12 +3,14 @@
 /// 与原生 `DshHttpCarrier`（dart:io HttpClient + WebSocket）平级，实现同一个
 /// `DshCarrier` 抽象，不改手机端任何一行：
 /// * unary RPC：`POST /pocket/api/<endpoint>`，契约 2.1 信封
-///   `{type:'client-request', rpcId, method, payload:{args}}`；成功取
+///   `{type:'client-request',rpcId,method,payload:{args}}`；成功取
 ///   `result.value`，`result.ok=false` 抛 `DshRemoteException`。
 /// * 不直连 1747、不自管 DSH cookie、不塞自定义 Origin（浏览器同源相对路径，
 ///   http 包也不会附加 Origin）。
-/// * mux 下行：网页版契约是轮询（Step 2 接 `session/page` 轮询）；Step 1 先用一个
-///   合成 `$events/ready` 的空链路让 `DshMux` 进入 connected，事件流暂为空。
+/// * mux 下行：网页版契约是轮询。`$events` 合成一个 ready 帧让 `DshMux` 进入
+///   connected；`session/follow` 流由本 carrier 内部轮询 `session/projections`
+///   + `session/page`，把 records 合成首帧快照（`snapshot`），之后按 seq 投递
+///   增量 `event` 帧，喂给上层 `client.watch(...)`。
 library;
 
 import 'dart:async';
@@ -21,7 +23,7 @@ import 'package:http/http.dart' as http;
 /// 同源桥接 RPC 前缀。走反代 5883（优先），浏览器侧只认相对路径。
 const String bridgeApiBasePath = '/pocket/api/';
 
-/// Web 桥接 carrier：unary 调用走同源 HTTP，mux 链路为空桩。
+/// Web 桥接 carrier：unary 调用走同源 HTTP，mux 链路为本地轮询合成。
 class BridgeCarrier extends DshCarrier {
   BridgeCarrier({http.Client? client, this.basePath = bridgeApiBasePath})
       : _client = client ?? http.Client();
@@ -47,7 +49,7 @@ class BridgeCarrier extends DshCarrier {
     final b = List<int>.generate(16, (_) => r.nextInt(256));
     String h(int i) => b[i].toRadixString(16).padLeft(2, '0');
     return '${h(0)}${h(1)}${h(2)}${h(3)}-${h(4)}${h(5)}-${h(6)}${h(7)}-'
-        '${h(8)}${h(9)}-${h(10)}${h(11)}${h(12)}${h(13)}${h(14)}${h(15)}';
+        '${h(8)}${h(9)}${h(10)}${h(11)}${h(12)}${h(13)}${h(14)}${h(15)}';
   }
 
   @override
@@ -103,18 +105,29 @@ class BridgeCarrier extends DshCarrier {
     return RpcError(DshRemoteException.fromJson(resultMap['error']));
   }
 
+  /// 解包一次 unary 调用：成功返回 `value`，失败抛 `DshRemoteException`。
+  Future<Object?> rpc(String method, Map<String, Object?> args) async {
+    final result = await call(method, args);
+    return switch (result) {
+      RpcOk(:final value) => value,
+      RpcError(:final error) => throw error,
+    };
+  }
+
   @override
-  Future<DshMuxLink> openLink(MuxOptions options) async => _BridgeLink();
+  Future<DshMuxLink> openLink(MuxOptions options) async => _BridgeLink(this);
 
   @override
   Future<void> close() async => _client.close();
 }
 
-/// 空 mux 链路：不挂 WebSocket。`$events` 流打开后回一个合成 ready 帧，
-/// 让 `DshMux` 进入 connected；其余逻辑流（follow / workspaces 等）在 Step 1
-/// 不投递事件，消费方按空流/失败兜底。
+/// 链路：`$events` 合成 ready；`session/follow` 由轮询任务合成快照与增量帧。
 class _BridgeLink implements DshMuxLink {
+  _BridgeLink(this._carrier);
+
+  final BridgeCarrier _carrier;
   DshMuxFrameHandler? _onFrame;
+  final Map<String, _FollowPoller> _followers = {};
 
   @override
   void start({
@@ -139,6 +152,18 @@ class _BridgeLink implements DshMuxLink {
           },
         });
       });
+      return;
+    }
+
+    if (endpoint == 'session/follow') {
+      final args = _asMap(payload['args']);
+      final request = _asMap(args?['request']);
+      final address = _asMap(request?['address']);
+      final sid = address?['sessionId']?.toString() ?? '';
+      if (sid.isEmpty) return;
+      final poller = _FollowPoller(_carrier, _onFrame, streamId, sid);
+      _followers[streamId] = poller;
+      poller.start();
     }
   }
 
@@ -149,8 +174,141 @@ class _BridgeLink implements DshMuxLink {
   void endUplink(String streamId) {}
 
   @override
-  void cancel(String streamId) {}
+  void cancel(String streamId) {
+    _followers.remove(streamId)?.dispose();
+  }
 
   @override
-  Future<void> close(int code, String reason) async {}
+  Future<void> close(int code, String reason) async {
+    for (final poller in _followers.values) {
+      poller.dispose();
+    }
+    _followers.clear();
+  }
 }
+
+/// 一个 `session/follow` 流的轮询合成器：首帧投快照，之后按 seq 投增量事件。
+class _FollowPoller {
+  _FollowPoller(this._carrier, this._onFrame, this.streamId, this.sid);
+
+  final BridgeCarrier _carrier;
+  final DshMuxFrameHandler? _onFrame;
+  final String streamId;
+  final String sid;
+
+  Timer? _timer;
+  bool _disposed = false;
+  int _lastCursor = -1;
+
+  static const _pollInterval = Duration(milliseconds: 2500);
+
+  void start() {
+    unawaited(_seed());
+    _timer = Timer.periodic(_pollInterval, (_) => unawaited(_poll()));
+  }
+
+  Future<void> _seed() async {
+    Object? snapshotValue;
+    try {
+      final proj = _asMap(await _carrier.rpc(
+        'session/projections',
+        {'request': {'sessionId': sid}},
+      ));
+      final asOf = _asInt(proj?['asOfSeq']) ?? 0;
+      final page = _asMap(await _carrier.rpc('session/page', _pageArgs(asOf)));
+      final records = _asList(page?['records']);
+      var cursor = asOf;
+      if (records.isNotEmpty) {
+        final lastRec = _asMap(records.last);
+        final lastEvent = _asMap(lastRec?['event']);
+        final lastSeq = _asInt(lastEvent?['seq']);
+        if (lastSeq != null) cursor = lastSeq;
+      }
+      _lastCursor = cursor;
+      snapshotValue = <String, Object?>{
+        'type': 'snapshot',
+        'header': <String, Object?>{'id': sid, 'sessionId': sid},
+        'cursor': cursor,
+        'records': records,
+        'hasMore': page?['hasMore'] == true,
+        'projections': <String, Object?>{
+          'asOfSeq': asOf,
+          'values': _asMap(proj?['values']) ?? {},
+        },
+      };
+    } on Object {
+      // 兜底空快照：绝不让某个 Future 不 settle 就把首帧挂死；下一轮再试。
+      snapshotValue = <String, Object?>{
+        'type': 'snapshot',
+        'header': <String, Object?>{'id': sid, 'sessionId': sid},
+        'cursor': -1,
+        'records': const [],
+        'hasMore': false,
+        'projections': <String, Object?>{'asOfSeq': -1, 'values': const {}},
+      };
+    }
+    if (!_disposed) {
+      _onFrame?.call(<String, Object?>{
+        'type': 'item',
+        'streamId': streamId,
+        'value': snapshotValue,
+      });
+    }
+  }
+
+  Future<void> _poll() async {
+    if (_disposed) return;
+    try {
+      final proj = _asMap(await _carrier.rpc(
+        'session/projections',
+        {'request': {'sessionId': sid}},
+      ));
+      final asOf = _asInt(proj?['asOfSeq']) ?? _lastCursor;
+      if (asOf <= _lastCursor) return;
+
+      final page = _asMap(await _carrier.rpc('session/page', _pageArgs(asOf)));
+      final records = _asList(page?['records']);
+      for (final record in records) {
+        final recordMap = _asMap(record);
+        final event = _asMap(recordMap?['event']);
+        final seq = _asInt(event?['seq']) ?? -1;
+        if (seq > _lastCursor && !_disposed) {
+          _onFrame?.call(<String, Object?>{
+            'type': 'item',
+            'streamId': streamId,
+            'value': <String, Object?>{'type': 'event', 'event': event},
+          });
+        }
+      }
+      _lastCursor = asOf;
+    } on Object {
+      // 静默：下一轮轮询再对齐，单次失败不打断 follow。
+    }
+  }
+
+  Map<String, Object?> _pageArgs(int throughSeq) => {
+    'request': {
+      'address': {'kind': 'session', 'sessionId': sid},
+      'throughSeq': throughSeq,
+      'maxMessages': 200,
+      'turnWindow': {'minMessages': 40, 'minTurns': 10},
+    },
+  };
+
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    _timer = null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// JSON 容错取值（与 dsh_client/json.dart 同风格的本地小工具，避免跨包私有）。
+
+Map<String, Object?>? _asMap(Object? json) =>
+    json is Map ? Map<String, Object?>.from(json) : null;
+
+List<Object?> _asList(Object? json) =>
+    json is List ? List<Object?>.from(json) : const [];
+
+int? _asInt(Object? json) => json is num ? json.toInt() : null;

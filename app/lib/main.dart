@@ -23,19 +23,13 @@ import 'ui/theme/theme.dart';
 Future<void> main() => runWithFrameProbe(_startApp);
 
 Future<void> _startApp() async {
-  void bootLog(String s) {
-    // ignore: avoid_print
-    print('[boot] $s');
-  }
   try {
     if (!frameProbeEnabled) SteadyFrameBinding();
     WidgetsFlutterBinding.ensureInitialized();
     appErrorCapture.install();
-    bootLog('a: binding ok');
     // The first frame is already in the chosen language (设置 → 语言), and is the launch
     // window's own picture (启动画面, lib/launch/launch_state.dart).
     await Future.wait([AppLanguageController.load(), LaunchController.begin(), LocalPaths.load()]);
-    bootLog('b: lang/launch/paths done');
   // MIT / OFL notices must ship with the APK, not just the sources.
   // 声音与触感: the stored choices and the sounds, off the first frame's path.
   unawaited(Feel.load());
@@ -50,11 +44,8 @@ Future<void> _startApp() async {
   // through AnnotatedRegion(dshSystemOverlay(...)).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(dshSystemOverlay(PlatformDispatcher.instance.platformBrightness));
-  bootLog('c: before runApp');
   runApp(const ProviderScope(child: DshApp()));
-  bootLog('d: after runApp');
   } catch (e, st) {
-    // ignore: avoid_print
-    print('[boot] FATAL $e\n$st');
+    appErrorLog.record(AppErrorSource.flutter, e, st);
   }
 }
