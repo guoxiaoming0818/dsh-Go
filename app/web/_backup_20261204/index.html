@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DSH Go">
+  <meta name="theme-color" content="#007aff">
+  <title>DSH Go</title>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* 启动时的底色，避免白闪（对应 dsh-go 的深色启动屏） */
+    html, body { margin: 0; padding: 0; height: 100%; background: #f2f2f7; }
+    #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            font: 600 17px -apple-system, "PingFang SC", system-ui, sans-serif; color: #8e8e93; }
+  </style>
+</head>
+<body>
+  <div id="boot">正在启动 DSH Go…</div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
