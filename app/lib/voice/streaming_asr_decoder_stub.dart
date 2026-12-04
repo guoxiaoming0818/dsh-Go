@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'streaming_asr_model.dart';
 
-class SherpaAsrDecoder {
+class SherpaAsrDecoder implements StreamingAsrDecoder {
   factory SherpaAsrDecoder(StreamingAsrModel model) =>
       throw UnsupportedError('Offline/streaming ASR (sherpa-onnx) is not available on the web');
 

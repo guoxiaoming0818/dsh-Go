@@ -11,3 +11,6 @@ CommonDatabase openTavernMemory() =>
 
 CommonDatabase openTavernReadOnly(String path) =>
     throw UnsupportedError('本地角色库（SQLite）在浏览器端不可用');
+
+Future<void> runTavernBackup(dynamic source, dynamic target, {int nPage = 1024}) =>
+    throw UnsupportedError('本地角色库备份（SQLite backup API）在浏览器端不可用');

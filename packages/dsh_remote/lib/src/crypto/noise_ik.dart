@@ -125,7 +125,7 @@ const DartChacha20 _aead = DartChacha20.poly1305Aead();
 
 /// Highest nonce used before the session must be rebuilt (2^64-1 is
 /// reserved by Noise; Dart ints are 64-bit signed, so stop well before).
-const int _maxNonce = 0x3fffffffffffffff;
+const int _maxNonce = 9007199254740991; // 2^53-1 (JS safe int; web doubles can't hold 2^62-1)
 
 class _CipherState {
   _CipherState([this._key]);

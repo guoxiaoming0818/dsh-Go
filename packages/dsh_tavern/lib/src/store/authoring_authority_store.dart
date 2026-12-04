@@ -335,7 +335,7 @@ extension AuthoringAuthorityStore on ChatStore {
 
 /// Shared read-only probe for an open owner and a closed root. It does not
 /// create tables, migrate a database, or guess an outcome from file contents.
-({String? domainId, bool hasPending, Set<String> protectedArtifacts}) inspectAuthoringDatabase(Database database) {
+({String? domainId, bool hasPending, Set<String> protectedArtifacts}) inspectAuthoringDatabase(CommonDatabase database) {
   if (database.select("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'authoring_domain'").isEmpty) {
     return (domainId: null, hasPending: false, protectedArtifacts: <String>{});
   }

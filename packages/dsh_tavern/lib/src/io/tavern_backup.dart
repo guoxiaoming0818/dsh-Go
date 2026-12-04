@@ -434,7 +434,7 @@ Future<TavernBackupInfo> _extractSnapshot(
       if (_excludedSnapshotPath(path) && path != _databaseName) {
         throw FormatException('The backup contains a store artifact excluded from snapshots: $path');
       }
-      if (size > 0x7fffffffffffffff - total) {
+      if (size > 9007199254740991 - total) { // 2^53-1: JS safe int ceiling
         throw const FormatException('The backup byte count cannot be represented.');
       }
       files.add(_ManifestFile(path, size, hash));

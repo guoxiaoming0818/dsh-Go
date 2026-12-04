@@ -20,18 +20,6 @@ final class StreamingAsrFinal extends StreamingAsrEvent {
   const StreamingAsrFinal(super.text);
 }
 
-/// A synchronous decoder owned exclusively by the recognition isolate.
-abstract interface class StreamingAsrDecoder {
-  void feed(Float32List samples);
-  String get text;
-  bool get isEndpoint;
-  void reset();
-  void finish();
-  void close();
-}
-
-typedef StreamingAsrDecoderFactory = StreamingAsrDecoder Function(StreamingAsrModel model);
-
 /// 16 kHz mono PCM16LE in; ordered hypotheses out. This does not start the microphone.
 class StreamingAsr {
   StreamingAsr({StreamingAsrDecoderFactory createDecoder = SherpaAsrDecoder.new})

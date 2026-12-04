@@ -110,7 +110,7 @@ Map<String, Object?>? _usageJson(TavernUsage? usage) => usage == null
     }
   }
   final sequence = observations.isEmpty ? 0 : (observations.last! as Map<String, Object?>)['sequence']! as int;
-  if (sequence == 0x7fffffffffffffff) throw const FormatException('Usage observation sequence exhausted.');
+  if (sequence == 9007199254740991) throw const FormatException('Usage observation sequence exhausted.'); // 2^53-1: JS safe int
   final nextSequence = observations.isEmpty ? 0 : sequence + 1;
   observations.add({'sequence': nextSequence, 'report': incoming, 'normalizedUsage': ?normalized});
   ledger['selectedObservationSequence'] = nextSequence;

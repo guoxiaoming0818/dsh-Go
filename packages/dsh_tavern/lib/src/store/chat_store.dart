@@ -2531,7 +2531,7 @@ ORDER BY n.seq
       // completes or throws. Never close target through a timeout race.
       // sqlite3 3.9.1 yields 250ms between steps; its default five-page batch
       // would stretch a large, otherwise idle backup across many tiny waits.
-      await _db.backup(target, nPage: 1024).drain<void>();
+      await runTavernBackup(_db, target, nPage: 1024);
       target.execute('PRAGMA journal_mode = DELETE');
       return target.select('PRAGMA user_version').single['user_version'] as int;
     } finally {
