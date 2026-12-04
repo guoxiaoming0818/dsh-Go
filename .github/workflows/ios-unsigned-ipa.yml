@@ -1,0 +1,105 @@
+# 手工触发的「出未签名 ipa」流水线
+#
+# 为什么要放 CI：Xcode 只能跑在 macOS 上。Windows 无论怎么配都编不出 iOS 包，
+# 所以把编译放到 GitHub 的 macOS-26 runner（Xcode 26.6），产出未签名 ipa，
+# 下载到 Windows 后用 Sideloadly / AltStore 配自己的 Apple ID 重签再装进 iPhone。
+#
+# 参数说明：
+#   with_engine    打本机引擎（约 160MB，能在手机上自己跑 DSH）。只想连电脑上的
+#                  DSH 的话关掉，包小很多、编译也快。
+#   strip_extensions 去掉分享扩展和小组件。免费 Apple ID 不能注册 App Group，
+#                  留着这两个扩展经常装不上去，默认去掉。
+
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      with_engine:
+        description: 打本机引擎（能在手机上独立跑 DSH）
+        type: boolean
+        default: true
+      strip_extensions:
+        description: 去掉分享扩展和小组件（免签名账号建议开）
+        type: boolean
+        default: true
+
+jobs:
+  ipa:
+    name: build unsigned ipa
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      FLUTTER_VERSION: 3.47.7
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 工具链版本
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphone || true
+          python3 --version
+
+      - name: 安装 Flutter
+        run: |
+          set -euo pipefail
+          archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$archive"
+          unzip -q "$RUNNER_TEMP/$archive" -x 'flutter/bin/cache/artifacts/engine/android-*/*' -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: pub get
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+          flutter gen-l10n
+
+      - name: 准备本机引擎
+        if: ${{ inputs.with_engine }}
+        run: |
+          set -euo pipefail
+          bash tooling/ios/prepare-engine.sh
+          du -sh app/ios/Engine || true
+
+      - name: 编译（不签名）
+        working-directory: app
+        run: |
+          set -euo pipefail
+          bash ../tooling/ios/build.sh --release --no-codesign
+
+      - name: 打 ipa
+        run: |
+          set -euo pipefail
+          APP="app/build/ios/iphoneos/Runner.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::没找到 $APP，编译产物路径可能变了"
+            find app/build/ios -maxdepth 3 -name '*.app' -print || true
+            exit 1
+          fi
+          echo "包大小：$(du -sh "$APP" | cut -f1)"
+
+          if [ "${{ inputs.strip_extensions }}" = "true" ]; then
+            rm -rf "$APP/PlugIns" "$APP/Extensions" "$APP/Watch"
+            echo "已去掉扩展"
+          fi
+
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          ditto "$APP" build/ipa/Payload/Runner.app
+          cd build/ipa
+          zip -qry ../dsh-go-unsigned.ipa Payload
+          cd ../..
+          ls -lh build/dsh-go-unsigned.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-unsigned-ipa
+          path: build/dsh-go-unsigned.ipa
+          retention-days: 7
+          if-no-files-found: error
