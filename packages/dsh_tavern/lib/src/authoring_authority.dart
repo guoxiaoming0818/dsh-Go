@@ -1,9 +1,10 @@
 import 'dart:io';
 
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
 
 import 'authoring.dart';
 import 'store/chat_store.dart';
+import 'store/tavern_db_opener.dart';
 
 final class AuthoringResourceSnapshot {
   const AuthoringResourceSnapshot({required this.present, this.rawText, this.identityText});
@@ -518,7 +519,7 @@ final class AuthoringAuthority {
       if (code != 2 && (!Platform.isWindows || code != 3)) rethrow;
       return const AuthoringRootState(hasPending: false, protectedArtifacts: <String>{});
     }
-    final database = sqlite3.open(file.path, mode: OpenMode.readOnly);
+    final database = openTavernReadOnly(file.path);
     try {
       final state = inspectAuthoringDatabase(database);
       return AuthoringRootState(

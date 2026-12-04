@@ -4,7 +4,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
+
+import 'tavern_db_opener.dart';
 
 import '../api.dart';
 import '../authoring.dart';
@@ -265,18 +267,18 @@ class ChatStore {
 
   factory ChatStore.open(String path, {DateTime Function()? clock, String Function()? createId}) {
     File(path).parent.createSync(recursive: true);
-    return ChatStore._(sqlite3.open(path), clock: clock, createId: createId);
+    return ChatStore._(openTavernFile(path), clock: clock, createId: createId);
   }
 
   factory ChatStore.inMemory({DateTime Function()? clock, String Function()? createId}) {
-    return ChatStore._(sqlite3.openInMemory(), clock: clock, createId: createId);
+    return ChatStore._(openTavernMemory(), clock: clock, createId: createId);
   }
 
   /// Takes ownership of an open connection, including closing it on failure.
   /// The connection must not have an active transaction. Callers must not run
   /// independent transactions on it while the store is open. This also permits
   /// SQLite configuration and fault injection in integration tests.
-  factory ChatStore.fromDatabase(Database database, {DateTime Function()? clock, String Function()? createId}) {
+  factory ChatStore.fromDatabase(CommonDatabase database, {DateTime Function()? clock, String Function()? createId}) {
     return ChatStore._(database, clock: clock, createId: createId);
   }
 
@@ -306,7 +308,7 @@ class ChatStore {
     18: _spresetToolSchema,
   };
   static const _schemaV12 = '$_authoringRunSchema\n$_authoringSeedSchema';
-  final Database _db;
+  final CommonDatabase _db;
   final DateTime Function() _clock;
   final String Function() _createId;
   final _changes = StreamController<String>.broadcast();
@@ -2523,7 +2525,7 @@ ORDER BY n.seq
       throw FileSystemException('Backup destination already exists.', destination.path);
     }
     _outsideTransaction();
-    final target = sqlite3.open(destination.path);
+    final target = openTavernFile(destination.path);
     try {
       // The async generator finishes/frees its native backup before its stream
       // completes or throws. Never close target through a timeout race.
@@ -2543,7 +2545,7 @@ ORDER BY n.seq
     if (await FileSystemEntity.type(file.path, followLinks: false) != FileSystemEntityType.file) {
       throw FileSystemException('Backup database is missing or is not a regular file.', file.path);
     }
-    final original = sqlite3.open(file.path, mode: OpenMode.readOnly);
+    final original = openTavernReadOnly(file.path);
     try {
       final version = original.select('PRAGMA user_version').single['user_version'] as int;
       if (version != sourceSchemaVersion || version < 1 || version > schemaVersion) {
@@ -2561,7 +2563,7 @@ ORDER BY n.seq
     }
   }
 
-  static void _checkBackupIntegrity(Database database) {
+  static void _checkBackupIntegrity(CommonDatabase database) {
     final integrity = database.select('PRAGMA integrity_check');
     if (integrity.length != 1 || integrity.single.values.single != 'ok') {
       throw const FormatException('Backup SQLite integrity check failed.');
