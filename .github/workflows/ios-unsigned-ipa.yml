@@ -9,6 +9,11 @@
 #                  DSH 的话关掉，包小很多、编译也快。
 #   strip_extensions 去掉分享扩展和小组件。免费 Apple ID 不能注册 App Group，
 #                  留着这两个扩展经常装不上去，默认去掉。
+#
+# 为什么不用 `flutter build ios --no-codesign`：
+#   Flutter 3.47 / Xcode 26 上该命令仍会走 device build 路径，硬要求 Development
+#   Team，未签名场景直接失败。这里改成 --config-only 生成配置，再用 xcodebuild
+#   带 CODE_SIGNING_ALLOWED=NO 自己编译，产物仍是可重签的 Runner.app。
 
 name: iOS unsigned IPA
 
@@ -70,17 +75,42 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          bash ../tooling/ios/build.sh --release --no-codesign
+          # 1) 手机自跑的原生库（与原来 build.sh 里同一份）
+          bash ../tooling/ios/build-phone-self-runner.sh
+          # 2) 只生成 Flutter 的 xcconfig / 资源，不进入 Xcode 的 device build，
+          #    因此不会触发 Development Team 检查
+          flutter build ios --release --no-codesign --config-only
+          # 3) 直接 xcodebuild，显式关掉全部签名要求
+          cd ios
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ../build/ios_unsigned \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
 
       - name: 打 ipa
         run: |
           set -euo pipefail
-          APP="app/build/ios/iphoneos/Runner.app"
-          if [ ! -d "$APP" ]; then
-            echo "::error::没找到 $APP，编译产物路径可能变了"
-            find app/build/ios -maxdepth 3 -name '*.app' -print || true
+          APP=""
+          for cand in \
+            "app/build/ios_unsigned/Build/Products/Release-iphoneos/Runner.app" \
+            "app/build/ios/iphoneos/Runner.app" ; do
+            if [ -d "$cand" ]; then APP="$cand"; break; fi
+          done
+          if [ -z "$APP" ]; then
+            echo "::error::没找到 Runner.app，列一下实际产物"
+            find app/build -maxdepth 5 -name '*.app' -print || true
             exit 1
           fi
+          echo "用产物：$APP"
           echo "包大小：$(du -sh "$APP" | cut -f1)"
 
           if [ "${{ inputs.strip_extensions }}" = "true" ]; then
