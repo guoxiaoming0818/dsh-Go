@@ -250,5 +250,7 @@ final readListIdentityProvider = Provider<ReadListIdentity?>((ref) {
         host.harnessVersion,
         epoch,
       ]);
+    case HostKind.bridge:
+      return ReadListIdentity.of(['bridge', epoch]);
   }
 });

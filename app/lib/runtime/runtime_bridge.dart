@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import 'background_protection.dart';
@@ -590,11 +591,19 @@ class RuntimeBridge {
   final EventChannel _events;
   Stream<RuntimeEvent>? _stream;
 
-  Stream<RuntimeEvent> get events => _stream ??= _events
-      .receiveBroadcastStream()
-      .map((raw) => _parse(raw as Map<Object?, Object?>))
-      .where((e) => e != null)
-      .cast<RuntimeEvent>();
+  Stream<RuntimeEvent> get events {
+    if (_stream != null) return _stream!;
+    // Web has no native runtime and no `dsh/runtime/events` handler; opening
+    // the channel throws MissingPluginException and takes the startup state
+    // down with it. The web build talks to the host through the same-origin
+    // bridge instead, so this stream stays empty.
+    if (kIsWeb) return _stream = const Stream<RuntimeEvent>.empty();
+    return _stream = _events
+        .receiveBroadcastStream()
+        .map((raw) => _parse(raw as Map<Object?, Object?>))
+        .where((e) => e != null)
+        .cast<RuntimeEvent>();
+  }
 
   Future<RuntimeStatus> status() async {
     final map = await _methods.invokeMapMethod<Object?, Object?>('getStatus');

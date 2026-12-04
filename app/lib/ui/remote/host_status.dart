@@ -38,6 +38,14 @@ HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {bool showRelayPath 
     final view = EngineStatusView.of(ref.watch(localRuntimeProvider));
     return HostStatusView(view.tone, view.label);
   }
+  if (host.kind == HostKind.bridge) {
+    // 网页桥接没有 HostLink：状态直接取同源桥接连接本身。
+    final conn = ref.watch(bridgeConnectionProvider);
+    if (conn.isLoading) return HostStatusView(StatusTone.busy, appL10n.remoteConnecting);
+    if (conn.hasError) return HostStatusView(StatusTone.error, appL10n.commonConnectionFailed);
+    if (conn.value != null) return HostStatusView(StatusTone.ok, appL10n.remoteConnected);
+    return HostStatusView(StatusTone.idle, appL10n.commonNotConnected);
+  }
   final snapshot = ref.watch(hostLinkStatusProvider(host));
   final status = (snapshot.isLoading || snapshot.hasError ? null : snapshot.value) ?? HostLinkStatus.idle;
   if (showRelayPath && host.kind == HostKind.relay && status.isConnected) {
@@ -51,6 +59,7 @@ IconData hostKindIcon(HostKind kind) => switch (kind) {
   HostKind.local => AppIcons.thisPhone,
   HostKind.ssh => AppIcons.sshHost,
   HostKind.relay => AppIcons.computer,
+  HostKind.bridge => AppIcons.computer,
 };
 
 /// Identity tint per kind (one of the 8 fixed pairs), so rows read as a set.
@@ -58,4 +67,5 @@ int hostKindTint(HostKind kind) => switch (kind) {
   HostKind.local => 0,
   HostKind.ssh => 6,
   HostKind.relay => 1,
+  HostKind.bridge => 1,
 };

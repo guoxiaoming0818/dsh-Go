@@ -25,8 +25,11 @@ export '../remote/ssh/ssh_transport.dart' show PresentedHostKey;
 export '../remote/relay/relay_backend.dart' show RelayHost, RelayTrust, RelayUser;
 export '../remote/ssh/ssh_host_config.dart';
 
-/// The three kinds of DSH host the app can talk to.
-enum HostKind { local, ssh, relay }
+/// The kinds of DSH host the app can talk to.
+///
+/// [HostKind.bridge] is the Web 同源桥接：浏览器经反代 `/pocket/*` 连到电脑上
+/// 的 DSH 进程，没有本机引擎、SSH 隧道或 relay 账号。
+enum HostKind { local, ssh, relay, bridge }
 
 /// Identifies a host: the on-device engine, a saved SSH host, or a relay
 /// (ds-harness-remote) device. Equality is by kind + id; [name] is only a
@@ -35,6 +38,9 @@ class HostRef {
   const HostRef._(this.kind, this.id, [this.name]);
 
   static const local = HostRef._(HostKind.local, 'local');
+
+  /// Web 同源桥接主机（唯一实例）。
+  static const bridge = HostRef._(HostKind.bridge, 'bridge');
 
   const HostRef.ssh(String id) : this._(HostKind.ssh, id);
 
@@ -59,6 +65,7 @@ class HostRef {
       return switch (map['kind']) {
         'ssh' => HostRef.ssh(id),
         'relay' => HostRef.relay(id, name: name is String ? name : null),
+        'bridge' => HostRef.bridge,
         _ => local,
       };
     } catch (_) {
@@ -81,6 +88,7 @@ String hostLabel(HostKind kind, String? name) => switch (kind) {
   HostKind.local => appL10n.commonThisPhone,
   HostKind.ssh => '${_short(name ?? appL10n.stateSshHost)} · SSH',
   HostKind.relay => appL10n.stateHostRemoteLabel(_short(name ?? appL10n.commonRemoteHost)),
+  HostKind.bridge => '网页桥接',
 };
 
 String _short(String name) {
@@ -355,7 +363,8 @@ class ActiveHostController extends Notifier<HostRef> {
     // stored value from its first frame.
     ref.read(remoteAutoConnectProvider);
     _loaded = _restore();
-    return HostRef.local;
+    // 网页版没有本机引擎/SSH/relay，默认直接落在同源桥接主机。
+    return Plat.isWeb ? HostRef.bridge : HostRef.local;
   }
 
   /// The startup host choice has settled, including a disabled auto-connect
@@ -364,6 +373,8 @@ class ActiveHostController extends Notifier<HostRef> {
 
   Future<void> _restore() async {
     final owner = ref;
+    // 网页版固定桥接主机，不回读本地/SSH/relay 历史选择。
+    if (Plat.isWeb) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final restored = HostRef.decode(prefs.getString(prefsKey));

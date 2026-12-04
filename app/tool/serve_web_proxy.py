@@ -48,6 +48,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[proxy] %s\n" % (fmt % args))
 
+    def end_headers(self):
+        # 本地自测：禁止浏览器启发式缓存静态与脚本，避免旧 main.dart.js 配新 assets。
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def _proxy(self, method: str):
         path = self.path
         upstream = pick_upstream(path)

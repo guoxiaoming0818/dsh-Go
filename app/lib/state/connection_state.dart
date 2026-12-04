@@ -5,6 +5,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../bridge/bridge_carrier.dart';
 import '../remote/link_status.dart';
 import '../remote/network_watch.dart';
 import '../remote/relay/relay_backend.dart';
@@ -171,6 +172,30 @@ final localConnectionProvider = AsyncNotifierProvider<LocalConnectionController,
   LocalConnectionController.new,
 );
 
+/// Web 同源桥接连接：不启动/登录本机引擎，直接把 [BridgeCarrier] 挂给
+/// [DshClient]。Step 1 只读；mux 链路为空桩（合成 ready），事件流暂为空。
+class BridgeConnectionController extends AsyncNotifier<HostConnection?> {
+  @override
+  Future<HostConnection?> build() async {
+    final carrier = BridgeCarrier();
+    // 不阻塞首帧：构造客户端即可，unary RPC 直接走 carrier；mux 空桩的 ready
+    // 由后续 watch/事件订阅按需等待。
+    final client = DshClient.withCarrier(carrier, backgroundLists: false);
+    ref.onDispose(() => unawaited(client.close()));
+    return HostConnection(
+      client: client,
+      isLocal: false,
+      kind: HostKind.bridge,
+      hostId: HostRef.bridge.id,
+    );
+  }
+}
+
+final bridgeConnectionProvider =
+    AsyncNotifierProvider<BridgeConnectionController, HostConnection?>(
+      BridgeConnectionController.new,
+    );
+
 // ── Remote links ─────────────────────────────────────────────────────────────
 
 /// Network changes and app resumes; remote links re-check on each.
@@ -246,6 +271,8 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         unawaited(link.close());
       });
       return link;
+    case HostKind.bridge:
+      return null;
   }
 });
 
@@ -303,6 +330,7 @@ final hostNameProvider = Provider.autoDispose.family<String?, HostRef>((ref, hos
     HostKind.local => appL10n.commonThisPhone,
     HostKind.ssh => ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.name)),
     HostKind.relay => ref.watch(relayAccountProvider.select((a) => a.value?.hostById(host.id)?.name)) ?? host.name,
+    HostKind.bridge => host.name,
   };
 });
 
@@ -608,5 +636,7 @@ AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.relay:
       return ref.watch(remoteConnectionProvider(host));
+    case HostKind.bridge:
+      return ref.watch(bridgeConnectionProvider);
   }
 }
