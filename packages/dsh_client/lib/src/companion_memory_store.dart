@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
 
 import 'companion_api.dart';
 import 'companion_memory_rules.dart';
@@ -118,7 +118,7 @@ class CompanionMemoryBudget {
 
 class CompanionMemoryStore {
   /// Takes ownership of [database]. Use one connection on the owning isolate.
-  CompanionMemoryStore(Database database, {
+  CompanionMemoryStore(CommonDatabase database, {
     required int Function() nowMilliseconds,
     String Function()? createId,
     bool screenMemoryEnabled = true,
@@ -410,14 +410,14 @@ class CompanionMemoryStore {
     }
   }
 
-  final Database _db;
+  final CommonDatabase _db;
   final int Function() _now;
   final String Function() _createId;
   bool _screenMemoryEnabled;
   late CompanionMemoryBudget _requestBudget;
 
   _PendingRawErase? _pendingRawErase;
-  PreparedStatement? _controlRevisionQuery;
+  CommonPreparedStatement? _controlRevisionQuery;
 
   void close() {
     invalidateRawErase();

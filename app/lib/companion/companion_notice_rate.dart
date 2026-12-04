@@ -5,7 +5,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
+
+import 'db_opener.dart';
 
 class CompanionNoticeRate {
   CompanionNoticeRate(this._db) {
@@ -27,9 +29,9 @@ class CompanionNoticeRate {
   }
 
   factory CompanionNoticeRate.open(String rootPath) =>
-      CompanionNoticeRate(sqlite3.open('$rootPath/notice-rate.sqlite'));
+      CompanionNoticeRate(openCompanionFile('$rootPath/notice-rate.sqlite'));
 
-  final Database _db;
+  final CommonDatabase _db;
   late final Hmac _hmac;
   String fingerprint(String kind, String value) => _hmac.convert(utf8.encode(jsonEncode([kind, value]))).toString();
   static const dailyLimit = 300;

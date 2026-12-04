@@ -9,7 +9,6 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqlite3/sqlite3.dart';
 
 import 'companion_agent_tools.dart';
 import 'companion_local.dart';
@@ -18,6 +17,7 @@ import 'companion_memory_embeddings.dart';
 import 'companion_memory_worker.dart';
 import 'companion_public_lookup.dart';
 import 'companion_widget.dart';
+import 'db_opener.dart';
 
 const _screenMemoryKey = 'companion_screen_memory';
 const _memoryBudgetKey = 'companion_memory_budget';
@@ -36,7 +36,7 @@ final companionMemoryOwnerProvider = FutureProvider.family<CompanionMemoryOwner,
       : CompanionMemoryBudget.fromJson(jsonDecode(savedBudget) as Map<String, Object?>);
   final memory = CompanionMemoryOwner(
     CompanionMemoryStore(
-      sqlite3.open('${root.path}/memory.sqlite'),
+      openCompanionFile('${root.path}/memory.sqlite'),
       nowMilliseconds: () => DateTime.now().millisecondsSinceEpoch,
       screenMemoryEnabled: preferences.getBool(_screenMemoryKey) ?? true,
       requestBudget: requestBudget,
