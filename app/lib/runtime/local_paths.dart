@@ -7,6 +7,7 @@
 // the OS knows. It keeps the same layout under a root the native side reports,
 // so a guest path still joins onto the root the same way on both.
 
+import '../compat/platform.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -34,7 +35,7 @@ class LocalPaths {
   /// iOS). Without an answer the paths stay Android's and the engine refuses them,
   /// which shows up as a failed session rather than a wrong folder.
   static Future<void> load({bool? ohos, MethodChannel channel = const MethodChannel('dsh/runtime')}) async {
-    if (!(ohos ?? (Platform.operatingSystem == 'ohos' || Platform.isIOS))) return;
+    if (!(ohos ?? (Plat.operatingSystem == 'ohos' || Plat.isIOS))) return;
     try {
       final root = await channel.invokeMethod<String>('guestRoot');
       if (root != null && root.startsWith('/')) _root = root;

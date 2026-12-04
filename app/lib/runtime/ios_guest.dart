@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
@@ -44,7 +45,7 @@ final class IosGuestBridge {
   static const _events = EventChannel('dsh/guest/events');
   Stream<Map<Object?, Object?>>? _stream;
   void _requireIos() {
-    if (!Platform.isIOS) {
+    if (!Plat.isIOS) {
       throw UnsupportedError('Linux guest installation is an iOS-only interface.');
     }
   }

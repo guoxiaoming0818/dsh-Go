@@ -1,3 +1,4 @@
+import '../../../compat/platform.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -96,7 +97,7 @@ abstract class IslandPlatform {
 class MethodChannelIslandPlatform extends IslandPlatform {
   MethodChannelIslandPlatform([MethodChannel? channel, String? operatingSystem])
     : _channel = channel ?? const MethodChannel('dsh/islands'),
-      _ohos = (operatingSystem ?? (kIsWeb ? 'web' : Platform.operatingSystem)) == 'ohos';
+      _ohos = (operatingSystem ?? (kIsWeb ? 'web' : Plat.operatingSystem)) == 'ohos';
 
   final MethodChannel _channel;
 

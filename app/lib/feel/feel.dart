@@ -10,6 +10,7 @@
 // sounds play at the media volume (the volume keys set it in the app), iOS's
 // are system sounds at the ringer's; silent or vibrate keeps both quiet.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' show max;
@@ -315,7 +316,7 @@ abstract final class Feel {
   }
 
   /// HarmonyOS has no `dsh/feel`: the beats are timed here.
-  static bool _timedBeats = Platform.operatingSystem == 'ohos';
+  static bool _timedBeats = Plat.operatingSystem == 'ohos';
 
   /// The timed beats still to come, by haptic: [hush] cancels the launch's.
   static final _beatsToCome = <Haptic, List<Timer>>{};
@@ -477,7 +478,7 @@ abstract final class Feel {
     _lifecycle?.dispose();
     _lifecycle = null;
     _prefsLoaded = null;
-    _timedBeats = Platform.operatingSystem == 'ohos';
+    _timedBeats = Plat.operatingSystem == 'ohos';
     _cancelTimedBeats();
   }
 }

@@ -1,3 +1,4 @@
+import '../../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -36,7 +37,7 @@ class DshRemoteRelayBackend implements RelayBackend, RelayNetworkBackend, RelayP
            remote.RemoteAccount(
              secrets: _Secrets(secrets),
              serverUrl: serverUrl,
-             deviceName: switch (Platform.operatingSystem) {
+             deviceName: switch (Plat.operatingSystem) {
                'ohos' => 'DSH App (HarmonyOS)',
                'ios' => 'DSH App (iOS)',
                _ => 'DSH App (Android)',

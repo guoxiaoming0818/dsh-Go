@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -423,7 +424,7 @@ class WorkshopRepository {
     // the intermediate snapshot or the final ZIP. No live model is rewritten.
     final home = await store.root.exists() ? await store.root.resolveSymbolicLinks()
         : store.root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
+    final prefix = home.endsWith(Plat.pathSeparator) ? home : '$home${Plat.pathSeparator}';
     if (target.path == home || target.path.startsWith(prefix)) {
       throw const CompanionPackException(CompanionPackProblem.storage);
     }

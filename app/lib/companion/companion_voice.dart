@@ -5,6 +5,7 @@
 // (android CompanionVoicePlugin.kt, channel `dsh/companion_voice`); the app
 // keeps no audio once a sentence has played.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
@@ -95,7 +96,7 @@ class CompanionVoice {
             'flush': flush,
             'pitch': pitch,
             'rate': rate,
-            if (Platform.operatingSystem == 'ohos' && ohosCall) 'call': true,
+            if (Plat.operatingSystem == 'ohos' && ohosCall) 'call': true,
           }) ??
           false;
     } on Object {
@@ -517,7 +518,7 @@ final companionSpeakerProvider = Provider<CompanionSpeaker>((ref) {
 /// DeepSeek's (that one streams: speech_out.dart). Its own queue: reading a
 /// reply aloud never cuts into her lines' bookkeeping.
 final speechSpeakerProvider = Provider<CompanionSpeaker>((ref) {
-  if (Platform.operatingSystem == 'ohos') {
+  if (Plat.operatingSystem == 'ohos') {
     late final OhosSpeechSpeaker speaker;
     speaker = OhosSpeechSpeaker(
       ref.watch(deepSeekSpeechProvider),

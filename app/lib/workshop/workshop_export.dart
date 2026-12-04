@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -16,7 +17,7 @@ Future<File> workshopExportTarget(File destination) async {
       tail.insert(0, parent.uri.pathSegments.lastWhere((part) => part.isNotEmpty));
       parent = next;
     }
-    return File([await parent.resolveSymbolicLinks(), ...tail].join(Platform.pathSeparator));
+    return File([await parent.resolveSymbolicLinks(), ...tail].join(Plat.pathSeparator));
   } on FileSystemException catch (error) {
     throw _exportStorage(error);
   }

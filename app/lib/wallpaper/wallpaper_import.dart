@@ -4,6 +4,7 @@
 // 烘焙只取首帧，播放由 wallpaper_frames.dart 逐帧解码。视频（能播视频的平台才收：鸿蒙没有）
 // 由原生读出长宽、有没有声音，存下第一帧当 poster；播放见 wallpaper_video.dart。
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -37,7 +38,7 @@ class WallpaperImport {
        );
 
   /// Clips are taken where the platform plays them (`dsh/launch_clip`): not on HarmonyOS.
-  static bool get videosHere => Platform.operatingSystem != 'ohos';
+  static bool get videosHere => Plat.operatingSystem != 'ohos';
 
   final Future<Directory> Function() directory;
   final LaunchImport _launch;

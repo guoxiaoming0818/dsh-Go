@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // See THIRD_PARTY_NOTICES.md.
 
+import '../../compat/platform.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -168,7 +169,7 @@ ThemeData _build(
   return ThemeData(
     useMaterial3: true,
     adaptations: const [_SwitchAdaptation()],
-    platform: themePlatformFor(Platform.operatingSystem),
+    platform: themePlatformFor(Plat.operatingSystem),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     canvasColor: scheme.surface,

@@ -1,3 +1,4 @@
+import '../../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -14,7 +15,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 class WebFileChooser {
   WebFileChooser({MethodChannel? channel, bool? ohos, this._canChoose})
     : _channel = channel ?? const MethodChannel('dsh/web-files'),
-      _ohos = ohos ?? Platform.operatingSystem == 'ohos';
+      _ohos = ohos ?? Plat.operatingSystem == 'ohos';
 
   final MethodChannel _channel;
   final bool _ohos;

@@ -14,6 +14,7 @@
 // interrupted one leaves (`.old-*`, `.trash-*`, `.staging-*`) is put right
 // before the folder is next listed or read.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -221,7 +222,7 @@ class PetLibrary {
     final target = await workshopExportTarget(destination);
     final output = target.path;
     final home = await root.exists() ? await root.resolveSymbolicLinks() : root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
+    final prefix = home.endsWith(Plat.pathSeparator) ? home : '$home${Plat.pathSeparator}';
     if (output == home || output.startsWith(prefix)) throw const PetImportException(PetImportProblem.storage);
     await workshopCommitExport(target, (staging) => compute(_exportPet, ('${root.path}/$id', staging.path, <String, String>{
       'id': ?publicId, 'author': ?author, 'license': ?license, 'source': ?source,

@@ -8,6 +8,7 @@
 //  - `character/` is data only: an extension allow-list, no scripts or HTML.
 //  - every path stays inside its folder; size and count are capped.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -422,7 +423,7 @@ class CompanionPackStore {
     final home = await root.exists()
         ? await root.resolveSymbolicLinks()
         : root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
+    final prefix = home.endsWith(Plat.pathSeparator) ? home : '$home${Plat.pathSeparator}';
     if (output == home || output.startsWith(prefix)) throw const CompanionPackException(CompanionPackProblem.storage);
     await workshopCommitExport(
       target,

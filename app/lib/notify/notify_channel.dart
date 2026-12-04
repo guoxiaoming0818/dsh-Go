@@ -3,6 +3,7 @@
 // the native side being absent (widget tests, desktop): it does nothing, and
 // [NotifyChannel.status] says so without flagging anything as blocked.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -333,13 +334,13 @@ class NotifyChannel {
     } on PlatformException {
       // Android's answer is only ever a stale one; a failure on HarmonyOS or iOS
       // means it doesn't know, which mustn't read as every switch on.
-      return Platform.operatingSystem == 'ohos' || Platform.isIOS
+      return Plat.operatingSystem == 'ohos' || Plat.isIOS
           ? const NotifySystemStatus.unavailable()
           : const NotifySystemStatus();
     }
   }
 
-  Future<void> show(NotifyPost post) => _call('show', post.toMap(ohos: Platform.operatingSystem == 'ohos'));
+  Future<void> show(NotifyPost post) => _call('show', post.toMap(ohos: Plat.operatingSystem == 'ohos'));
 
   /// An operational return path: report whether the native post was accepted.
   /// This cannot prove that an OEM actually displayed the notification.
@@ -350,7 +351,7 @@ class NotifyChannel {
       if (stillCurrent?.call() == false) return false;
       if (!system.native || !system.enabled || !(post.attention ? system.attention : system.done)) return false;
       await _methods
-          .invokeMethod<void>('show', post.toMap(ohos: Platform.operatingSystem == 'ohos'))
+          .invokeMethod<void>('show', post.toMap(ohos: Plat.operatingSystem == 'ohos'))
           .timeout(const Duration(seconds: 3));
       return true;
     } on MissingPluginException {

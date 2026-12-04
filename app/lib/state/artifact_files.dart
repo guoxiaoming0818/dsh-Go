@@ -1,6 +1,7 @@
 // Getting a chat artifact onto the phone and handing it to the platform
 // (open, share, save to Downloads).
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -77,7 +78,7 @@ class ArtifactFiles {
   }) : _share = share ?? _systemShare,
        _cacheRoot = cacheRoot ?? getTemporaryDirectory,
        snapshots = snapshots ?? ImageSnapshots(root: cacheRoot),
-       _operatingSystem = operatingSystem ?? Platform.operatingSystem;
+       _operatingSystem = operatingSystem ?? Plat.operatingSystem;
 
   final HostConnection? connection;
   final FilesChannel channel;

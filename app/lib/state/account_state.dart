@@ -10,6 +10,7 @@
 /// Signing in makes the `deepseek-account` model route usable without an API key.
 library;
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:ui' show Brightness;
@@ -57,7 +58,7 @@ class SystemAccountBrowser implements AccountBrowser {
   @override
   Future<bool> open(Uri url) async {
     // HarmonyOS's url_launcher answers the in-app mode with a developer's toast.
-    final modes = Platform.operatingSystem == 'ohos'
+    final modes = Plat.operatingSystem == 'ohos'
         ? const [LaunchMode.externalApplication]
         : const [LaunchMode.inAppBrowserView, LaunchMode.externalApplication];
     for (final mode in modes) {

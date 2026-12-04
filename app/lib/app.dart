@@ -1,3 +1,4 @@
+import 'compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -209,7 +210,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     ref.watch(companionAlwaysOnOwnerProvider);
     if (widget.home == null) ref.watch(remoteBackgroundProvider);
     // Only Android's native phone control knows her sessions.
-    if (Platform.isAndroid) {
+    if (Plat.isAndroid) {
       ref.watch(companionPhoneSessionsBridgeProvider);
       ref.watch(phoneOperatorBridgeProvider);
     }
@@ -278,7 +279,7 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
                 fit: StackFit.expand,
                 children: [
                   LaunchUnder(
-                    child: Platform.operatingSystem == 'ohos'
+                    child: Plat.operatingSystem == 'ohos'
                         ? EasedKeyboardInset(child: MirroredSideInsets(child: child!))
                         : MirroredSideInsets(child: child!),
                   ),

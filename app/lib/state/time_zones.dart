@@ -4,6 +4,7 @@
 // from the default IANA database in `package:timezone` so they cover the
 // editor's selectable dates and recurring-task preview.
 
+import '../compat/platform.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -177,12 +178,12 @@ const _byOffset = {
 Future<String> detectDeviceTimeZone() async {
   ensureTimeZones();
   bool usable(String? name) => name != null && name.isNotEmpty && isKnownZone(name);
-  final env = Platform.environment['TZ']?.replaceFirst(RegExp(r'^:'), '');
+  final env = Plat.environment['TZ']?.replaceFirst(RegExp(r'^:'), '');
   if (usable(env)) return env!;
   try {
-    if (Platform.isAndroid || Platform.isIOS || Platform.operatingSystem == 'ohos') {
+    if (Plat.isAndroid || Plat.isIOS || Plat.operatingSystem == 'ohos') {
       return await detectAndroidTimeZone();
-    } else if (Platform.isLinux || Platform.isMacOS) {
+    } else if (Plat.isLinux || Plat.isMacOS) {
       final file = File('/etc/timezone');
       if (file.existsSync()) {
         final name = file.readAsStringSync().trim();

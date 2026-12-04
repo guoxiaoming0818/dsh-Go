@@ -1,3 +1,4 @@
+import '../../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -54,6 +55,10 @@ OnboardingStep? initialOnboardingStep({
   required OnboardingPrefs prefs,
   bool hasCustomProvider = false,
 }) {
+  // Web 版没有本机 Linux 运行环境，也不走手机端的首次安装/解包/取钥匙流程；
+  // 它通过同源桥接连到电脑上的 DSH，等同"远程主机 / 已放弃本机运行环境"，
+  // 直接进主页壳。主页内的不可用功能由各桥桩显式降级提示。
+  if (Plat.isWeb) return null;
   final installedCurrent = status.installedVersion != null && status.installedVersion == status.bundledVersion;
   final needsRuntime = switch (status.phase) {
     RuntimePhase.notInstalled || RuntimePhase.installing => true,
@@ -272,7 +277,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   /// Writes the diagnostics snapshot once per engine run, after the frame that saw it.
   /// Widget tests have no rootfs and must not leave diagnostics timeouts behind.
   void _publishDiagnostics() {
-    if (_publishedDiagnostics || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_publishedDiagnostics || Plat.environment.containsKey('FLUTTER_TEST')) return;
     _publishedDiagnostics = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(ref.read(diagnosticsPublisherProvider).publish());

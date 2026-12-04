@@ -61,7 +61,7 @@ Future<Map<String, File>> _companionFiles(Directory directory) async {
   await for (final entity in directory.list(recursive: true, followLinks: false)) {
     _complete(entity is! Link, 'companion_unsafe_path');
     if (entity is! File) continue;
-    final path = entity.path.substring(directory.path.length + 1).replaceAll(Platform.pathSeparator, '/');
+    final path = entity.path.substring(directory.path.length + 1).replaceAll(Plat.pathSeparator, '/');
     _complete(isSafePackPath(path) && aliases.add(petNameAlias(path)), 'companion_unsafe_path');
     size += await entity.length();
     _complete(size <= _maxBytes && files.length < _maxFiles, 'companion_too_large');

@@ -7,6 +7,7 @@
 // sends them with it. Without an account, the API key in 设置 goes straight to
 // api.deepseek.com from the phone. Account first: it is what 默认免配置 means.
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -446,7 +447,7 @@ final deepSeekSpeechProvider = Provider<DeepSeekSpeechResolver>((ref) {
     final carrier = client?.carrier;
     final key = ref.read(settingsProvider).apiKey.trim();
     DeepSeekSpeech direct() => DirectDeepSeekSpeech(key, client: ref.read(deepSeekSpeechHttpProvider));
-    if (Platform.operatingSystem == 'ohos') {
+    if (Plat.operatingSystem == 'ohos') {
       return _resolveOhosSpeech(bridge, carrier, key, ref.read(deepSeekSpeechHttpProvider));
     }
     if (bridge == DeepSeekSpeechRoute.account && carrier is DshHttpCarrier && !(_accountRefused && key.isNotEmpty)) {

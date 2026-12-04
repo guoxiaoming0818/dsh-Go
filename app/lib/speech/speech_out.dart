@@ -7,6 +7,7 @@
 // pieces join without gaps. Any other voice goes sentence by sentence through
 // the same speaker as her voice in 伙伴小屋 (companion_voice.dart).
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io' show Platform;
@@ -662,18 +663,18 @@ SpeechOut speechOutFor(
   bool levels = false,
   DeepSeekSpeechFailure Function()? gap,
 }) {
-  if (Platform.operatingSystem == 'ohos' && settings is OhosSpeechVoiceSettings) {
+  if (Plat.operatingSystem == 'ohos' && settings is OhosSpeechVoiceSettings) {
     return _OhosDeepSeekOut(deepseek, audio, voice: settings.voice, call: call, levels: levels, gap: gap);
   }
   if (settings.source == CompanionVoiceSource.deepseek) {
-    if (Platform.operatingSystem == 'ohos') {
+    if (Plat.operatingSystem == 'ohos') {
       return _OhosDeepSeekOut(deepseek, audio, voice: settings.deepseekVoice, call: call, levels: levels, gap: gap);
     }
     return DeepSeekOut(deepseek, audio, voice: settings.deepseekVoice, call: call, levels: levels, gap: gap);
   }
-  if (Platform.operatingSystem == 'ohos' && settings.source != CompanionVoiceSource.system) return _OhosUnavailableOut();
+  if (Plat.operatingSystem == 'ohos' && settings.source != CompanionVoiceSource.system) return _OhosUnavailableOut();
   speaker.settings = settings;
-  if (Platform.operatingSystem == 'ohos') {
+  if (Plat.operatingSystem == 'ohos') {
     final out = _OhosSystemOut(speaker, onPlaying: call ? (on) => unawaited(audio.playing(on)) : null);
     if (speaker is OhosSpeechSpeaker) speaker._attachSystemOut(out, call: call);
     return out;

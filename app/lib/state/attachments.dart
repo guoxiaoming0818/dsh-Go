@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -369,7 +370,7 @@ String _nativeAttachmentProblem(OhosAttachmentFile file) => switch (file.problem
 };
 
 AttachmentPicker createAttachmentPicker({String? operatingSystem}) =>
-    (operatingSystem ?? (kIsWeb ? 'web' : Platform.operatingSystem)) == 'ohos'
+    (operatingSystem ?? (kIsWeb ? 'web' : Plat.operatingSystem)) == 'ohos'
     ? const OhosAttachmentPicker()
     : const DeviceAttachmentPicker();
 

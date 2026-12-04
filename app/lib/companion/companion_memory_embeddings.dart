@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -20,7 +21,7 @@ class CompanionMemoryRetrievalCancelled implements Exception {
 class CompanionMemoryEmbeddings extends ChangeNotifier {
   CompanionMemoryEmbeddings({MethodChannel? channel, bool? supported})
     : _channel = channel ?? const MethodChannel('dsh/companion_embeddings'),
-      _supported = supported ?? Platform.isAndroid;
+      _supported = supported ?? Plat.isAndroid;
 
   final MethodChannel _channel;
   final bool _supported;

@@ -1,3 +1,4 @@
+import '../../compat/platform.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -174,7 +175,7 @@ class SessionBackupStore {
       catalogBytes = await catalog.readAsBytes();
     } on PathNotFoundException catch (error) {
       final code = error.osError?.errorCode;
-      if (code != 2 && (!Platform.isWindows || code != 3)) rethrow;
+      if (code != 2 && (!Plat.isWindows || code != 3)) rethrow;
       if (await FileSystemEntity.type(catalog.path) != FileSystemEntityType.notFound) rethrow;
     }
     if (encoded == null) {

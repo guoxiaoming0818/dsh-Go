@@ -1,3 +1,4 @@
+import '../../compat/platform.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart' show BinaryMessenger;
@@ -57,5 +58,5 @@ class SteadyFrameBinding extends WidgetsFlutterBinding {
 
   @override
   BinaryMessenger createBinaryMessenger() =>
-      clipboardMessengerFor(Platform.operatingSystem, super.createBinaryMessenger());
+      clipboardMessengerFor(Plat.operatingSystem, super.createBinaryMessenger());
 }

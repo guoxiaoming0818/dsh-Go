@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -36,7 +37,7 @@ class RefreshRateService {
 
   /// The OS by Dart's name for it, so a test can be on another one.
   @visibleForTesting
-  static String operatingSystem = Platform.operatingSystem;
+  static String operatingSystem = Plat.operatingSystem;
 
   /// How long after the last frame the preference is released.
   static const idleAfter = Duration(milliseconds: 700);
@@ -79,7 +80,7 @@ class RefreshRateService {
     _sendMode();
   }
 
-  static bool get _testing => Platform.environment.containsKey('FLUTTER_TEST');
+  static bool get _testing => Plat.environment.containsKey('FLUTTER_TEST');
 
   static bool get _motionOnly => operatingSystem == 'ohos';
 

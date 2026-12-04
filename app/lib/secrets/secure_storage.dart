@@ -1,3 +1,4 @@
+import '../compat/platform.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -26,7 +27,7 @@ class AppSecureStorage {
   final String? _platform;
   static const _channel = MethodChannel('dsh/secrets');
 
-  bool get _ohos => _injected == null && (_platform ?? Platform.operatingSystem) == 'ohos';
+  bool get _ohos => _injected == null && (_platform ?? Plat.operatingSystem) == 'ohos';
   FlutterSecureStorage get _fallback =>
       _injected ??
       const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device));

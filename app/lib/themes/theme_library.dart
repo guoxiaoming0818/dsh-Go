@@ -1,6 +1,7 @@
 // Local storage, atomic install/remove, export and dynamic font loader for
 // user and Workshop theme packs (<app support>/themes/user-<id>/).
 
+import '../compat/platform.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -335,7 +336,7 @@ class ThemeLibrary {
     final home = await root.exists()
         ? await root.resolveSymbolicLinks()
         : root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
+    final prefix = home.endsWith(Plat.pathSeparator) ? home : '$home${Plat.pathSeparator}';
     if (output == home || output.startsWith(prefix)) {
       throw const ThemeImportException(ThemeImportProblem.storage);
     }

@@ -1,10 +1,11 @@
+import '../compat/platform.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The OS by Dart's name for it, read through here so a test can be on another
 /// one. `Platform.isOhos` only exists on oh-flutter's Dart, hence the string.
-final operatingSystemProvider = Provider<String>((ref) => Platform.operatingSystem);
+final operatingSystemProvider = Provider<String>((ref) => Plat.operatingSystem);
 
 /// Whether this OS has what only Android has today: 手机操控 (an accessibility
 /// service to drive the phone; HarmonyOS has 系统操作 instead), the pet's windows
