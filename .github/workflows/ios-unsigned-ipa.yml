@@ -64,6 +64,21 @@ jobs:
           flutter pub get
           flutter gen-l10n
 
+      - name: 安装 iSH 构建工具
+        if: ${{ inputs.with_engine }}
+        run: |
+          set -euo pipefail
+          # Embed DSH Engine 阶段会跑 tooling/ios/ish/build.py 重建 iSH 引擎，
+          # 它要求 clang / ld.lld / meson / ninja / patch 全都在 PATH 里，
+          # macOS runner 只自带 clang 和 ninja，lld、meson 必须补装。
+          brew install lld meson ninja
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
+          ld.lld --version
+          meson --version
+          ninja --version
+
       - name: 准备本机引擎
         if: ${{ inputs.with_engine }}
         run: |
